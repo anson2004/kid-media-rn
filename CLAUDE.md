@@ -21,18 +21,64 @@ This is an Expo React Native app using file-based routing via `expo-router`.
 
 - **app/**: File-based routing screens
   - `_layout.tsx`: Root layout with theme provider and Stack navigator
-  - `(tabs)/`: Tab navigator group containing `index.tsx` (Home) and `explore.tsx`
-  - `modal.tsx`: Modal screen example
+  - `(tabs)/`: Tab navigator group
+    - `_layout.tsx`: Bottom tab navigator configuration
+    - `index.tsx`: Home screen with app introduction
+    - `explore.tsx`: Explore screen (placeholder)
+    - `editor.tsx`: Image editor screen with picker and canvas
 - **components/**: Reusable UI components with platform-specific variants (`.ios.tsx` suffix)
+  - `themed-view.tsx`, `themed-text.tsx`: Theme-aware wrappers
+  - `haptic-tab.tsx`: Tab bar with haptic feedback
+  - `editor/`: Editor-specific components (in progress)
+  - `ui/icon-symbol.tsx`: SF Symbols icon wrapper (has `.ios.tsx` variant)
 - **constants/theme.ts**: Color palette (`Colors`) and font definitions (`Fonts`) for light/dark themes
-- **hooks/**: Custom hooks including platform-specific color scheme hooks (`.web.ts` suffix)
+- **hooks/**: Custom hooks including platform-specific variants (`.web.ts` suffix)
+  - `use-color-scheme.ts`: Color scheme detection hook
+  - `use-theme-color.ts`: Theme color utility hook
+  - `use-image-picker.ts`: Image selection from camera/library
+  - `use-media-library.ts`: Save images to device photo library
+- **store/**: Zustand state management
+  - `editor-store.ts`: Editor state (image, paths, colors, tools)
+- **types/**: TypeScript type definitions
+  - `editor.types.ts`: Editor-related interfaces
 
 ### Key Patterns
 
 - **Path alias**: `@/*` maps to project root (e.g., `import { Colors } from '@/constants/theme'`)
+  - Configured in `tsconfig.json`
+  - Always use `@/` for imports instead of relative paths
+
 - **Platform-specific files**: Use `.ios.tsx`, `.android.tsx`, or `.web.ts` suffixes for platform variants
-- **Theming**: `useColorScheme()` hook + `Colors` object from theme.ts for dark/light mode support
-- **Navigation**: expo-router with Stack (root) and Tabs navigators; `unstable_settings.anchor` defines initial route
+  - Example: `icon-symbol.tsx` has `icon-symbol.ios.tsx` variant
+  - React Native automatically picks the correct file per platform
+  - Use when behavior differs significantly between platforms
+
+- **Theming Pattern**: All components use themed wrappers
+  ```typescript
+  import { useColorScheme } from '@/hooks/use-color-scheme';
+  import { Colors } from '@/constants/theme';
+
+  const colorScheme = useColorScheme();
+  const color = Colors[colorScheme ?? 'light'].tint;
+  ```
+  - Always use `ThemedView` and `ThemedText` instead of raw View/Text
+  - Colors automatically adapt to light/dark mode
+  - Use `Colors[colorScheme ?? 'light'].property` for dynamic theming
+
+- **Icon Usage Pattern**: Use `IconSymbol` component with SF Symbols
+  ```typescript
+  import { IconSymbol } from '@/components/ui/icon-symbol';
+
+  <IconSymbol size={28} name="house.fill" color={color} />
+  ```
+  - SF Symbols names (e.g., "house.fill", "paintbrush.fill", "photo.on.rectangle")
+  - Has iOS-specific implementation for better native integration
+  - Size and color are customizable props
+
+- **Navigation**: expo-router with file-based routing
+  - Stack navigator at root (`app/_layout.tsx`)
+  - Tabs navigator in `app/(tabs)/_layout.tsx`
+  - `unstable_settings.anchor` defines initial route (currently "index")
 
 ### Configuration
 
@@ -40,6 +86,27 @@ This is an Expo React Native app using file-based routing via `expo-router`.
 - **New Architecture**: React Native new arch enabled (`newArchEnabled: true`)
 - **React Compiler**: Experimental React Compiler enabled
 - **Typed Routes**: expo-router typed routes enabled for type-safe navigation
+
+## Current Implementation Status
+
+**Completed (Phases 1-3):**
+- ✅ Dependencies installed and configured (Zustand, Skia, Image Picker, Media Library, File System, View Shot)
+- ✅ Permissions configured in app.json for iOS and Android
+- ✅ Folder structure created (components/editor/, hooks/, store/, types/)
+- ✅ TypeScript types defined ([types/editor.types.ts](types/editor.types.ts))
+- ✅ Zustand store implemented ([store/editor-store.ts](store/editor-store.ts))
+- ✅ Image picker hooks with permission handling ([hooks/use-image-picker.ts](hooks/use-image-picker.ts))
+- ✅ Media library save hook ([hooks/use-media-library.ts](hooks/use-media-library.ts))
+- ✅ Editor screen with image selection UI ([app/(tabs)/editor.tsx](app/(tabs)/editor.tsx))
+- ✅ Tab navigation with Editor tab integrated
+
+**In Progress (Phases 4-8):**
+- ⏳ Drawing canvas with Skia (Phase 4)
+- ⏳ Color palette component (Phase 5)
+- ⏳ Toolbar with Save/Clear/Undo (Phases 6-7)
+- ⏳ Testing and polish (Phase 8)
+
+---
 
 ## Image Editing Feature
 
@@ -70,34 +137,44 @@ This app provides image editing capabilities allowing users to upload, paint on,
 
 The following packages are required for the image editing functionality:
 
-- **expo-image-picker** (^16.0.3): Select images from library or take photos with camera
-- **@shopify/react-native-skia** (^1.5.8): High-performance 2D drawing canvas with hardware acceleration
-- **expo-media-library** (^17.0.5): Save images to device photo library with proper permissions
-- **expo-file-system** (^18.0.11): File management for temporary image storage
-- **react-native-view-shot** (^4.1.0): Capture canvas view as image file
-- **reanimated-color-picker** (^3.1.1): Color picker UI component
-- **zustand** (^5.0.2): Lightweight state management library (~1KB)
+**✅ Already Installed:**
+- **expo-image-picker** (~17.0.10): Select images from library or take photos with camera
+- **@shopify/react-native-skia** (2.2.12): High-performance 2D drawing canvas with hardware acceleration
+- **expo-media-library** (~18.2.1): Save images to device photo library with proper permissions
+- **expo-file-system** (~19.0.21): File management for temporary image storage
+- **react-native-view-shot** (4.0.3): Capture canvas view as image file
+- **zustand** (^5.0.9): Lightweight state management library (~1KB)
 
-Install with:
+**⏳ Not Yet Installed:**
+- **reanimated-color-picker** (^3.1.1): Color picker UI component
+
+Install missing dependencies with:
 ```bash
-npx expo install expo-image-picker @shopify/react-native-skia expo-media-library expo-file-system react-native-view-shot reanimated-color-picker
-npm install zustand
+npx expo install reanimated-color-picker
 ```
 
 ### Permissions Required
 
-The app requires the following permissions (automatically configured via Expo):
+**✅ Already Configured in [app.json](app.json)**
 
-- **iOS**:
-  - `NSPhotoLibraryUsageDescription` - Access photo library
-  - `NSCameraUsageDescription` - Take photos
-  - `NSPhotoLibraryAddUsageDescription` - Save photos to library
+The app requires the following permissions, which are already configured:
 
-- **Android**:
-  - `CAMERA` - Take photos
-  - `READ_EXTERNAL_STORAGE` - Read photos from storage
-  - `WRITE_EXTERNAL_STORAGE` - Save photos to storage (Android < 10)
-  - `READ_MEDIA_IMAGES` - Read media images (Android 13+)
+- **iOS** (in `ios.infoPlist`):
+  - ✅ `NSPhotoLibraryUsageDescription` - "This app needs access to your photo library to select images for editing."
+  - ✅ `NSCameraUsageDescription` - "This app needs access to your camera to take photos for editing."
+  - ✅ `NSPhotoLibraryAddUsageDescription` - "This app needs permission to save edited images to your photo library."
+
+- **Android** (in `android.permissions`):
+  - ✅ `CAMERA` - Take photos
+  - ✅ `READ_EXTERNAL_STORAGE` - Read photos from storage
+  - ✅ `WRITE_EXTERNAL_STORAGE` - Save photos to storage (Android < 10)
+  - ✅ `READ_MEDIA_IMAGES` - Read media images (Android 13+)
+
+- **Expo Plugins** (in `plugins` array):
+  - ✅ `expo-image-picker` plugin with camera and photos permissions
+  - ✅ `expo-media-library` plugin with save permissions
+
+**No additional permission configuration needed** - the app is ready to request permissions at runtime.
 
 ### Implementation Architecture
 
