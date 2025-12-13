@@ -167,26 +167,26 @@ This app uses **Zustand** for state management:
 
 **Status Legend**: ⏱️ Not Started | ⏳ In Progress | ✅ Done
 
-#### Phase 1: Setup & Dependencies ⏱️ (Est. 20 mins)
-- [ ] Install all dependencies (Zustand, Skia, Image Picker, Media Library, File System, View Shot)
-- [ ] Update app.json with camera and photo library permissions
-- [ ] Create folder structure (components/editor/, hooks/, store/, utils/, types/)
-- [ ] Create types/editor.types.ts with TypeScript interfaces
-- [ ] Create store/editor-store.ts with Zustand store implementation
+#### Phase 1: Setup & Dependencies ✅ (Est. 20 mins)
+- [x] Install all dependencies (Zustand, Skia, Image Picker, Media Library, File System, View Shot)
+- [x] Update app.json with camera and photo library permissions
+- [x] Create folder structure (components/editor/, hooks/, store/, utils/, types/)
+- [x] Create types/editor.types.ts with TypeScript interfaces
+- [x] Create store/editor-store.ts with Zustand store implementation
 
-#### Phase 2: Image Picker Hook ⏱️ (Est. 20 mins)
-- [ ] Create hooks/use-image-picker.ts with permission handling
-- [ ] Implement camera launch functionality
-- [ ] Implement photo library picker functionality
-- [ ] Add permission request logic with user-friendly messages
-- [ ] Handle permission denials gracefully
+#### Phase 2: Image Picker Hook ✅ (Est. 20 mins)
+- [x] Create hooks/use-image-picker.ts with permission handling
+- [x] Implement camera launch functionality
+- [x] Implement photo library picker functionality
+- [x] Add permission request logic with user-friendly messages
+- [x] Handle permission denials gracefully
 
-#### Phase 3: Editor Screen & Navigation ⏱️ (Est. 20 mins)
-- [ ] Create app/(tabs)/editor.tsx screen
-- [ ] Update app/(tabs)/_layout.tsx to add Editor tab
-- [ ] Add "Upload Image" and "Take Photo" buttons
-- [ ] Display selected image preview
-- [ ] Integrate with existing theme system (light/dark mode)
+#### Phase 3: Editor Screen & Navigation ✅ (Est. 20 mins)
+- [x] Create app/(tabs)/editor.tsx screen
+- [x] Update app/(tabs)/_layout.tsx to add Editor tab
+- [x] Add "Upload Image" and "Take Photo" buttons
+- [x] Display selected image preview
+- [x] Integrate with existing theme system (light/dark mode)
 
 #### Phase 4: Drawing Canvas with Skia ⏱️ (Est. 45 mins)
 - [ ] Create components/editor/drawing-canvas.tsx
