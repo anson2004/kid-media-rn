@@ -23,53 +23,23 @@ export function useMediaLibrary(): UseMediaLibraryReturn {
   const [error, setError] = useState<string | null>(null);
 
   /**
-   * Request media library write permissions
-   * Note: In Expo Go, permission API may fail but saving still works
-   */
-  const requestSavePermission = async (): Promise<boolean> => {
-    try {
-      // Request permission - use false to only request photos (not audio)
-      const { status, accessPrivileges } = await MediaLibrary.requestPermissionsAsync(false);
-
-      // On Android 13+, 'limited' access is sufficient for saving photos
-      if (status === 'granted' || accessPrivileges === 'limited' || accessPrivileges === 'all') {
-        return true;
-      }
-
-      Alert.alert(
-        'Permission Required',
-        'Please enable photo library access in your device settings to save images.',
-        [{ text: 'OK' }]
-      );
-      return false;
-    } catch {
-      // Permission API may fail in Expo Go but saving still works
-      // Proceed without explicit permission check
-      return true;
-    }
-  };
-
-  /**
    * Save an image to the device photo library
    * @param uri - The URI of the image to save
    * @returns true if successful, false otherwise
+   *
+   * Note: We skip explicit permission request because:
+   * 1. Expo Go's MediaLibrary.requestPermissionsAsync() tries to request AUDIO permission
+   *    which isn't in Expo Go's AndroidManifest, causing an error
+   * 2. MediaLibrary.createAssetAsync() will prompt for permission if needed
+   * 3. On Android 10+, saving to media library doesn't require READ permission
    */
   const saveImageToLibrary = async (uri: string): Promise<boolean> => {
     setIsSaving(true);
     setError(null);
 
     try {
-      // Request permission first
-      const hasPermission = await requestSavePermission();
-      console.log('Media library permission granted:', hasPermission);
-      if (!hasPermission) {
-        setIsSaving(false);
-        return false;
-      }
-
       // Ensure URI has file:// prefix
       const fileUri = uri.startsWith('file://') ? uri : `file://${uri}`;
-      console.log('Attempting to save image from:', fileUri);
 
       // Create a File instance from the source URI
       const sourceFile = new File(fileUri);
