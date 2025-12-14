@@ -22,11 +22,11 @@ A React Native image editing app built with Expo that allows users to upload pho
 
 ### Prerequisites
 
-- Node.js 18+
-- npm or yarn
+- Node.js 23+
+- npm
 - Expo CLI (`npm install -g expo-cli`)
 - For iOS: Xcode (macOS only)
-- For Android: Android Studio with emulator
+- For Android: Android Studio
 
 ### Installation
 

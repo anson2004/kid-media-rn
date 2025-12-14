@@ -3,7 +3,7 @@
  * Displays image background with touch-based drawing overlay
  */
 
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import {
   Canvas,
@@ -11,6 +11,7 @@ import {
   Skia,
   Image as SkiaImage,
   useImage,
+  SkPath,
 } from '@shopify/react-native-skia';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
@@ -22,9 +23,9 @@ interface DrawingCanvasProps {
 }
 
 /**
- * Convert DrawingPath points to Skia Path string
+ * Convert DrawingPath points to Skia Path
  */
-const createSkiaPath = (drawingPath: DrawingPath) => {
+const createSkiaPath = (drawingPath: DrawingPath): SkPath => {
   const path = Skia.Path.Make();
   const { points } = drawingPath;
 
@@ -45,13 +46,12 @@ export function DrawingCanvas({ imageUri }: DrawingCanvasProps) {
 
   const image = useImage(imageUri);
 
-  const {
-    paths,
-    currentPath,
-    startPath,
-    addPointToPath,
-    endPath,
-  } = useEditorStore();
+  // Get store state and actions separately to avoid re-render issues
+  const paths = useEditorStore((state) => state.paths);
+  const currentPath = useEditorStore((state) => state.currentPath);
+  const startPath = useEditorStore((state) => state.startPath);
+  const addPointToPath = useEditorStore((state) => state.addPointToPath);
+  const endPath = useEditorStore((state) => state.endPath);
 
   // Pan gesture for drawing
   const panGesture = useMemo(
@@ -68,44 +68,14 @@ export function DrawingCanvas({ imageUri }: DrawingCanvasProps) {
         .onEnd(() => {
           endPath();
         })
-        .minDistance(1),
+        .minDistance(1)
+        .runOnJS(true),
     [startPath, addPointToPath, endPath]
   );
 
-  // Render completed paths
-  const renderPaths = useCallback(() => {
-    return paths.map((drawingPath) => (
-      <Path
-        key={drawingPath.id}
-        path={createSkiaPath(drawingPath)}
-        color={drawingPath.color}
-        style="stroke"
-        strokeWidth={drawingPath.width}
-        strokeCap="round"
-        strokeJoin="round"
-      />
-    ));
-  }, [paths]);
-
-  // Render current path being drawn
-  const renderCurrentPath = useCallback(() => {
-    if (!currentPath) return null;
-
-    return (
-      <Path
-        path={createSkiaPath(currentPath)}
-        color={currentPath.color}
-        style="stroke"
-        strokeWidth={currentPath.width}
-        strokeCap="round"
-        strokeJoin="round"
-      />
-    );
-  }, [currentPath]);
-
   return (
-    <View style={[styles.container, { width: canvasSize, height: canvasSize }]}>
-      <GestureDetector gesture={panGesture}>
+    <GestureDetector gesture={panGesture}>
+      <View style={[styles.container, { width: canvasSize, height: canvasSize }]}>
         <Canvas style={styles.canvas}>
           {/* Background image */}
           {image && (
@@ -120,13 +90,32 @@ export function DrawingCanvas({ imageUri }: DrawingCanvasProps) {
           )}
 
           {/* Completed drawing paths */}
-          {renderPaths()}
+          {paths.map((drawingPath) => (
+            <Path
+              key={drawingPath.id}
+              path={createSkiaPath(drawingPath)}
+              color={drawingPath.color}
+              style="stroke"
+              strokeWidth={drawingPath.width}
+              strokeCap="round"
+              strokeJoin="round"
+            />
+          ))}
 
           {/* Current path being drawn */}
-          {renderCurrentPath()}
+          {currentPath && (
+            <Path
+              path={createSkiaPath(currentPath)}
+              color={currentPath.color}
+              style="stroke"
+              strokeWidth={currentPath.width}
+              strokeCap="round"
+              strokeJoin="round"
+            />
+          )}
         </Canvas>
-      </GestureDetector>
-    </View>
+      </View>
+    </GestureDetector>
   );
 }
 

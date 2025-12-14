@@ -109,6 +109,86 @@ This is an Expo React Native app using file-based routing via `expo-router`.
 
 ---
 
+## Responsive Design (Phase 9)
+
+Make the app responsive across phones, tablets, and PC/web.
+
+### Required Dependency
+
+```bash
+npm install react-native-responsive-screen
+```
+
+**react-native-responsive-screen** provides percentage-based sizing utilities:
+- `widthPercentageToDP(percent)` - Width relative to screen
+- `heightPercentageToDP(percent)` - Height relative to screen
+- Works consistently across all device sizes
+
+### Target Breakpoints
+- **Phone**: < 768px width
+- **Tablet**: 768px - 1024px width
+- **Desktop/PC**: > 1024px width
+
+### Todo List
+
+- [ ] Install `react-native-responsive-screen`
+- [ ] Create `hooks/use-responsive.ts` - Centralized breakpoint utilities with percentage helpers
+- [ ] Update `components/editor/drawing-canvas.tsx` - Responsive canvas sizing (max 600px on desktop)
+- [ ] Update `app/(tabs)/editor.tsx` - Max-width content container (800px on desktop)
+- [ ] Update `components/editor/color-palette.tsx` - Scaled button sizes
+- [ ] Update `components/editor/toolbar.tsx` - Scaled toolbar
+- [ ] Test on phone, tablet, and desktop widths
+
+### Implementation Approach
+
+Use `react-native-responsive-screen` for percentage-based sizing combined with breakpoints:
+
+```typescript
+// hooks/use-responsive.ts
+import { useWindowDimensions } from 'react-native';
+import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
+
+export function useResponsive() {
+  const { width, height } = useWindowDimensions();
+
+  const isPhone = width < 768;
+  const isTablet = width >= 768 && width < 1024;
+  const isDesktop = width >= 1024;
+
+  // Percentage-based sizing
+  const canvasWidth = isDesktop ? Math.min(wp('60%'), 600) : isTablet ? wp('70%') : wp('90%');
+  const contentMaxWidth = isDesktop ? Math.min(wp('80%'), 800) : isTablet ? wp('85%') : wp('95%');
+
+  return {
+    width, height, isPhone, isTablet, isDesktop,
+    canvasWidth, contentMaxWidth,
+    wp, hp  // Export helpers for component use
+  };
+}
+```
+
+### Usage Example
+
+```typescript
+import { useResponsive } from '@/hooks/use-responsive';
+
+function MyComponent() {
+  const { wp, hp, isTablet, canvasWidth } = useResponsive();
+
+  return (
+    <View style={{
+      width: canvasWidth,
+      padding: wp('5%'),      // 5% of screen width
+      marginTop: hp('2%'),    // 2% of screen height
+    }}>
+      {/* content */}
+    </View>
+  );
+}
+```
+
+---
+
 ## Image Editing Feature
 
 This app provides image editing capabilities allowing users to upload, paint on, and save images to their device.
