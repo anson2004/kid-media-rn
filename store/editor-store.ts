@@ -4,7 +4,12 @@
  */
 
 import { create } from 'zustand';
-import type { EditorState, DrawingPath } from '@/types/editor.types';
+import type { EditorState, DrawingPath, Point } from '@/types/editor.types';
+
+/**
+ * Generate unique ID for paths
+ */
+const generatePathId = () => `path_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
 
 /**
  * Editor store with all state and actions for the image editor feature
@@ -25,6 +30,42 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   // ========== Drawing Path Actions ==========
+  startPath: (point: Point) => {
+    const state = get();
+    const newPath: DrawingPath = {
+      id: generatePathId(),
+      points: [point],
+      color: state.selectedColor,
+      width: state.brushSize,
+    };
+    set({ currentPath: newPath, isDrawing: true });
+  },
+
+  addPointToPath: (point: Point) => {
+    set((state) => {
+      if (!state.currentPath) return state;
+      return {
+        currentPath: {
+          ...state.currentPath,
+          points: [...state.currentPath.points, point],
+        },
+      };
+    });
+  },
+
+  endPath: () => {
+    const state = get();
+    if (state.currentPath && state.currentPath.points.length > 1) {
+      set((s) => ({
+        paths: [...s.paths, s.currentPath!],
+        currentPath: null,
+        isDrawing: false,
+      }));
+    } else {
+      set({ currentPath: null, isDrawing: false });
+    }
+  },
+
   addPath: (path: DrawingPath) => {
     set((state) => ({
       paths: [...state.paths, path],

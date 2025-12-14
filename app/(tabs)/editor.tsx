@@ -1,23 +1,37 @@
+import { useRef } from 'react';
 import { StyleSheet, ScrollView, View, Pressable, ActivityIndicator } from 'react-native';
-import { Image } from 'expo-image';
+import ViewShot from 'react-native-view-shot';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { DrawingCanvas } from '@/components/editor/drawing-canvas';
+import { ColorPalette } from '@/components/editor/color-palette';
+import { Toolbar } from '@/components/editor/toolbar';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useImagePicker } from '@/hooks/use-image-picker';
+import { useMediaLibrary } from '@/hooks/use-media-library';
 import { useEditorStore } from '@/store/editor-store';
 
 export default function EditorScreen() {
   const colorScheme = useColorScheme();
+  const viewShotRef = useRef<ViewShot>(null);
+
   const { pickImageFromLibrary, pickImageFromCamera, isLoading } = useImagePicker();
-  const { selectedImageUri, setSelectedImageUri, reset } = useEditorStore();
+  const { saveImageToLibrary } = useMediaLibrary();
+
+  const {
+    selectedImageUri,
+    setSelectedImageUri,
+    setIsSaving,
+    reset,
+  } = useEditorStore();
 
   const handlePickFromLibrary = async () => {
     const result = await pickImageFromLibrary();
     if (result) {
-      reset(); // Clear previous state
+      reset();
       setSelectedImageUri(result.uri);
     }
   };
@@ -25,7 +39,7 @@ export default function EditorScreen() {
   const handleTakePhoto = async () => {
     const result = await pickImageFromCamera();
     if (result) {
-      reset(); // Clear previous state
+      reset();
       setSelectedImageUri(result.uri);
     }
   };
@@ -34,11 +48,30 @@ export default function EditorScreen() {
     reset();
   };
 
+  const handleSave = async () => {
+    if (!viewShotRef.current) return;
+
+    try {
+      setIsSaving(true);
+
+      // Capture the canvas view as an image
+      const uri = await viewShotRef.current.capture?.();
+
+      if (uri) {
+        await saveImageToLibrary(uri);
+      }
+    } catch (error) {
+      console.error('Failed to save image:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <ScrollView style={styles.container}>
       <ThemedView style={styles.header}>
         <IconSymbol
-          size={80}
+          size={60}
           color={Colors[colorScheme ?? 'light'].tint}
           name="paintbrush.fill"
           style={styles.icon}
@@ -51,9 +84,7 @@ export default function EditorScreen() {
       <ThemedView style={styles.content}>
         {!selectedImageUri ? (
           <>
-            <ThemedText style={styles.subtitle}>
-              Get Started
-            </ThemedText>
+            <ThemedText style={styles.subtitle}>Get Started</ThemedText>
             <ThemedText style={styles.description}>
               Select an image to start editing
             </ThemedText>
@@ -108,36 +139,36 @@ export default function EditorScreen() {
           </>
         ) : (
           <>
-            <ThemedText style={styles.subtitle}>
-              Image Selected
-            </ThemedText>
+            {/* Drawing Canvas */}
+            <ViewShot
+              ref={viewShotRef}
+              options={{ format: 'png', quality: 1 }}
+              style={styles.canvasContainer}
+            >
+              <DrawingCanvas imageUri={selectedImageUri} />
+            </ViewShot>
 
-            <View style={styles.imageContainer}>
-              <Image
-                source={{ uri: selectedImageUri }}
-                style={styles.previewImage}
-                contentFit="contain"
-              />
-            </View>
+            {/* Color Palette */}
+            <ThemedView style={styles.paletteContainer}>
+              <ThemedText style={styles.sectionTitle}>Colors</ThemedText>
+              <ColorPalette />
+            </ThemedView>
 
+            {/* Toolbar */}
+            <Toolbar onSave={handleSave} />
+
+            {/* Change Image Button */}
             <View style={styles.buttonContainer}>
               <Pressable
                 style={[styles.button, styles.clearButton]}
                 onPress={handleClearImage}
               >
-                <IconSymbol size={24} name="trash" color="#ff3b30" />
-                <ThemedText style={styles.clearButtonText}>
-                  Clear Image
+                <IconSymbol size={24} name="photo.badge.plus" color="#0a7ea4" />
+                <ThemedText style={styles.changeButtonText}>
+                  Choose Different Image
                 </ThemedText>
               </Pressable>
             </View>
-
-            <ThemedView style={styles.infoBox}>
-              <IconSymbol size={20} name="info.circle" color={Colors[colorScheme ?? 'light'].tint} />
-              <ThemedText style={styles.infoText}>
-                Drawing canvas and color palette coming soon!
-              </ThemedText>
-            </ThemedView>
           </>
         )}
       </ThemedView>
@@ -151,21 +182,21 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    paddingTop: 60,
-    paddingBottom: 30,
+    paddingTop: 50,
+    paddingBottom: 20,
   },
   icon: {
-    marginBottom: 16,
+    marginBottom: 12,
   },
   title: {
-    fontSize: 32,
+    fontSize: 28,
   },
   content: {
     padding: 20,
-    gap: 20,
+    gap: 16,
   },
   subtitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '600',
   },
   description: {
@@ -175,7 +206,7 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     gap: 12,
-    marginTop: 12,
+    marginTop: 8,
   },
   button: {
     flexDirection: 'row',
@@ -197,7 +228,7 @@ const styles = StyleSheet.create({
   clearButton: {
     backgroundColor: 'transparent',
     borderWidth: 2,
-    borderColor: '#ff3b30',
+    borderColor: '#0a7ea4',
   },
   buttonDisabled: {
     opacity: 0.5,
@@ -211,32 +242,22 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
   },
-  clearButtonText: {
-    color: '#ff3b30',
+  changeButtonText: {
+    color: '#0a7ea4',
     fontSize: 16,
     fontWeight: '600',
   },
-  imageContainer: {
-    width: '100%',
-    height: 300,
+  canvasContainer: {
+    alignItems: 'center',
+  },
+  paletteContainer: {
     borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: '#f0f0f0',
+    marginTop: 8,
   },
-  previewImage: {
-    width: '100%',
-    height: '100%',
-  },
-  infoBox: {
-    flexDirection: 'row',
-    gap: 12,
-    padding: 16,
-    borderRadius: 8,
-    backgroundColor: 'rgba(10, 126, 164, 0.1)',
-  },
-  infoText: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingTop: 12,
   },
 });

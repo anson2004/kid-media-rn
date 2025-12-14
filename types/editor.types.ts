@@ -35,6 +35,9 @@ export interface EditorState {
   // Drawing state
   paths: DrawingPath[];
   currentPath: DrawingPath | null;
+  startPath: (point: Point) => void;
+  addPointToPath: (point: Point) => void;
+  endPath: () => void;
   addPath: (path: DrawingPath) => void;
   clearPaths: () => void;
   undoLastPath: () => void;
