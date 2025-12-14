@@ -1,13 +1,13 @@
 import { useRef } from 'react';
-import { StyleSheet, ScrollView, View, Pressable, ActivityIndicator } from 'react-native';
-import ViewShot from 'react-native-view-shot';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import ViewShot, { captureRef } from 'react-native-view-shot';
 
+import { ColorPalette } from '@/components/editor/color-palette';
+import { DrawingCanvas } from '@/components/editor/drawing-canvas';
+import { Toolbar } from '@/components/editor/toolbar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { DrawingCanvas } from '@/components/editor/drawing-canvas';
-import { ColorPalette } from '@/components/editor/color-palette';
-import { Toolbar } from '@/components/editor/toolbar';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useImagePicker } from '@/hooks/use-image-picker';
@@ -54,14 +54,25 @@ export default function EditorScreen() {
     try {
       setIsSaving(true);
 
-      // Capture the canvas view as an image
-      const uri = await viewShotRef.current.capture?.();
+      // Capture the canvas view as an image using captureRef
+      // Use 'tmpfile' result type to get a proper file URI for MediaLibrary
+      const uri = await captureRef(viewShotRef, {
+        format: 'png',
+        quality: 1,
+        result: 'tmpfile',
+      });
 
       if (uri) {
-        await saveImageToLibrary(uri);
+        // Ensure URI has proper file:// prefix for MediaLibrary
+        const fileUri = uri.startsWith('file://') ? uri : `file://${uri}`;
+        console.log('Captured image URI:', fileUri);
+        await saveImageToLibrary(fileUri);
+      } else {
+        Alert.alert('Error', 'Failed to capture image. Please try again.');
       }
     } catch (error) {
       console.error('Failed to save image:', error);
+      Alert.alert('Error', 'Failed to save image. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -142,7 +153,6 @@ export default function EditorScreen() {
             {/* Drawing Canvas */}
             <ViewShot
               ref={viewShotRef}
-              options={{ format: 'png', quality: 1 }}
               style={styles.canvasContainer}
             >
               <DrawingCanvas imageUri={selectedImageUri} />

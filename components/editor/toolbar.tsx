@@ -18,18 +18,17 @@ export function Toolbar({ onSave }: ToolbarProps) {
   const colorScheme = useColorScheme();
   const tintColor = Colors[colorScheme ?? 'light'].tint;
 
-  const {
-    paths,
-    isSaving,
-    clearPaths,
-    undoLastPath,
-    canSave,
-    canUndo,
-  } = useEditorStore();
+  // Use individual selectors to avoid stale state issues
+  const paths = useEditorStore((state) => state.paths);
+  const isSaving = useEditorStore((state) => state.isSaving);
+  const selectedImageUri = useEditorStore((state) => state.selectedImageUri);
+  const clearPaths = useEditorStore((state) => state.clearPaths);
+  const undoLastPath = useEditorStore((state) => state.undoLastPath);
 
   const hasPaths = paths.length > 0;
-  const saveEnabled = canSave() && !isSaving;
-  const undoEnabled = canUndo() && !isSaving;
+  // Save is enabled when we have an image (always true when toolbar is shown) and not currently saving
+  const saveEnabled = selectedImageUri !== null && !isSaving;
+  const undoEnabled = hasPaths && !isSaving;
 
   return (
     <View style={styles.container}>

@@ -3,10 +3,10 @@
  * Handles permissions and provides save functionality with error handling
  */
 
-import { useState } from 'react';
+import { File, Paths } from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
-import * as FileSystem from 'expo-file-system';
-import { Alert, Platform } from 'react-native';
+import { useState } from 'react';
+import { Alert } from 'react-native';
 
 interface UseMediaLibraryReturn {
   saveImageToLibrary: (uri: string) => Promise<boolean>;
@@ -24,24 +24,28 @@ export function useMediaLibrary(): UseMediaLibraryReturn {
 
   /**
    * Request media library write permissions
+   * Note: In Expo Go, permission API may fail but saving still works
    */
   const requestSavePermission = async (): Promise<boolean> => {
     try {
-      const { status } = await MediaLibrary.requestPermissionsAsync();
+      // Request permission - use false to only request photos (not audio)
+      const { status, accessPrivileges } = await MediaLibrary.requestPermissionsAsync(false);
 
-      if (status !== 'granted') {
-        Alert.alert(
-          'Permission Required',
-          'Please enable photo library access in your device settings to save images.',
-          [{ text: 'OK' }]
-        );
-        return false;
+      // On Android 13+, 'limited' access is sufficient for saving photos
+      if (status === 'granted' || accessPrivileges === 'limited' || accessPrivileges === 'all') {
+        return true;
       }
 
-      return true;
-    } catch (err) {
-      setError('Failed to request permission');
+      Alert.alert(
+        'Permission Required',
+        'Please enable photo library access in your device settings to save images.',
+        [{ text: 'OK' }]
+      );
       return false;
+    } catch {
+      // Permission API may fail in Expo Go but saving still works
+      // Proceed without explicit permission check
+      return true;
     }
   };
 
@@ -57,22 +61,45 @@ export function useMediaLibrary(): UseMediaLibraryReturn {
     try {
       // Request permission first
       const hasPermission = await requestSavePermission();
+      console.log('Media library permission granted:', hasPermission);
       if (!hasPermission) {
         setIsSaving(false);
         return false;
       }
 
-      // Verify file exists
-      const fileInfo = await FileSystem.getInfoAsync(uri);
-      if (!fileInfo.exists) {
+      // Ensure URI has file:// prefix
+      const fileUri = uri.startsWith('file://') ? uri : `file://${uri}`;
+      console.log('Attempting to save image from:', fileUri);
+
+      // Create a File instance from the source URI
+      const sourceFile = new File(fileUri);
+
+      // Check if source file exists
+      if (!sourceFile.exists) {
         throw new Error('Image file does not exist');
       }
 
-      // Save to media library
-      const asset = await MediaLibrary.createAssetAsync(uri);
+      // Create destination file in document directory
+      const filename = `kidmedia_${Date.now()}.png`;
+      const destFile = new File(Paths.document, filename);
+
+      // Copy file to document directory (more reliable for MediaLibrary)
+      sourceFile.copy(destFile);
+      console.log('Copied file to:', destFile.uri);
+
+      // Save to media library from the new location
+      const asset = await MediaLibrary.createAssetAsync(destFile.uri);
+      console.log('Created asset:', asset);
 
       if (!asset) {
         throw new Error('Failed to create media library asset');
+      }
+
+      // Clean up the temporary copy
+      try {
+        destFile.delete();
+      } catch {
+        // Ignore cleanup errors
       }
 
       setIsSaving(false);
@@ -92,7 +119,7 @@ export function useMediaLibrary(): UseMediaLibraryReturn {
 
       Alert.alert(
         'Error',
-        'Failed to save image. Please try again.',
+        `Failed to save image: ${errorMessage}`,
         [{ text: 'OK' }]
       );
 
